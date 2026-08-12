@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="color-scheme" content="light dark"/>
+<script>/* 防闪烁：首帧前恢复用户锁定的主题 */
+(function(){try{var t=JSON.parse(localStorage.getItem("fieldlinkView")||"{}").theme;
+if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
+</script>
+<title>FieldLink · 接口文档模板</title>
+<!--
+  FieldLink — 单文件接口参考文档模板（参数联动高亮）
+  示例内容：Claude Messages API（社区模板演示，权威信息以官方文档为准）
+  规格见 references/design-system.md 与 references/interactions.md。
+  License: MIT
+-->
+<style>
+  :root{
+    --ink:#1d1d1f; --sub:#6e6e73; --muted:#86868b; --hair:#e0e0e0; --hair-soft:#f0f0f0;
+    --accent:#0066cc; --accent-hover:#0071e3; --canvas:#ffffff; --pearl:#f5f5f7; --card:#ffffff;
+    --warn-bg:#fff8e6; --warn-ink:#8a5a00;
+    --ok:#28a745;
+    --code-ink:#343437; --sx-cm:#707f8c; --sx-k:#ad3da4; --sx-s:#d12f1b; --sx-n:#0f68a0;
+    --hl-bg:#fde68a; --hl-ink:#7c4a03; --ring:rgba(0,102,204,.25);
+    --sans:"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    --ease:cubic-bezier(.16,1,.3,1);
+    color-scheme:light;
+  }
+  /* 深色主题：手动锁定 */
+  :root[data-theme="dark"]{
+    --ink:#f2f2f4; --sub:#a6a6ad; --muted:#84848c; --hair:#38383d; --hair-soft:#2b2b30;
+    --accent:#3f9bff; --accent-hover:#66b0ff; --canvas:#151517; --pearl:#202024; --card:#26262a;
+    --warn-bg:#332a12; --warn-ink:#e6c37a; --ok:#3fb762;
+    --code-ink:#d6d6dc; --sx-cm:#8a929c; --sx-k:#d8a6f0; --sx-s:#ff9e9e; --sx-n:#7cbdff;
+    --hl-bg:#57470f; --hl-ink:#ffd97a; --ring:rgba(63,155,255,.35);
+    color-scheme:dark;
+  }
+  /* 深色主题：跟随系统（未手动锁定浅色时生效） */
+  @media(prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --ink:#f2f2f4; --sub:#a6a6ad; --muted:#84848c; --hair:#38383d; --hair-soft:#2b2b30;
+    --accent:#3f9bff; --accent-hover:#66b0ff; --canvas:#151517; --pearl:#202024; --card:#26262a;
+    --warn-bg:#332a12; --warn-ink:#e6c37a; --ok:#3fb762;
+    --code-ink:#d6d6dc; --sx-cm:#8a929c; --sx-k:#d8a6f0; --sx-s:#ff9e9e; --sx-n:#7cbdff;
+    --hl-bg:#57470f; --hl-ink:#ffd97a; --ring:rgba(63,155,255,.35);
+    color-scheme:dark;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:88px}
+  body{font-family:var(--sans);background:var(--canvas);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+  a{color:inherit;text-decoration:none} button{font-family:inherit;cursor:pointer}
+  .mono{font-family:var(--mono)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+
+  /* 顶栏占位：接入方全局顶栏的预留高度，可按需调整或删除 */
+  .topnav-space{height:64px}
+
+  .layout{max-width:1340px;margin:0 auto;padding:0 24px 100px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:48px}
+  @media(max-width:900px){.layout{display:block}}
+
+  /* ---------- TOC ---------- */
+  .toc{position:sticky;top:88px;align-self:start;padding-top:44px}
+  @media(max-width:900px){.toc{display:none}}
+  .toc .toc-label{font-size:12px;color:var(--muted);margin-bottom:12px}
+  .toc a{display:block;font-size:13px;color:var(--sub);padding:6px 0 6px 14px;border-left:2px solid var(--hair-soft);transition:color .15s,border-color .15s}
+  .toc a:hover{color:var(--ink)}
+  .toc a.on{color:var(--accent);border-left-color:var(--accent);font-weight:500}
+  .toc a.lv2{padding-left:28px;font-size:12.5px}
+
+  /* ---------- content ---------- */
+  .content{padding-top:44px;min-width:0}
+  .view-opts{display:flex;gap:8px;justify-content:flex-end;margin-bottom:6px}
+  .opt{font-size:12.5px;color:var(--sub);border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:6px 14px;transition:.15s}
+  .opt:hover{color:var(--accent);border-color:var(--accent)}
+  .opt.on{color:#fff;background:var(--accent);border-color:var(--accent)}
+
+  .kick{font-size:14px;color:var(--sub)}
+  h1{font-size:clamp(34px,4.6vw,46px);font-weight:600;letter-spacing:-.026em;line-height:1.08;margin-top:8px}
+  .lede{font-size:17px;color:var(--sub);margin-top:14px;line-height:1.6}
+  .ic{font-family:var(--mono);font-size:.9em;background:var(--pearl);border-radius:5px;padding:0 6px}
+  a.lk{color:var(--accent)}
+  a.lk:hover{text-decoration:underline;text-underline-offset:3px}
+
+  section{margin-top:64px;scroll-margin-top:88px}
+  h2{font-size:clamp(26px,3.2vw,34px);font-weight:600;letter-spacing:-.02em;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h2 .pname{font-family:var(--mono);font-size:.62em;font-weight:600;color:var(--ink);background:var(--pearl);border-radius:9px;padding:2px 12px}
+  h3{font-size:20px;font-weight:600;letter-spacing:-.012em;margin-top:40px;scroll-margin-top:88px}
+  .sec-sub{color:var(--sub);font-size:15px;margin-top:10px;line-height:1.65}
+
+  .facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .fact{font-size:12.5px;color:var(--sub);background:var(--pearl);border-radius:999px;padding:5px 13px}
+  .fact b{color:var(--ink);font-weight:600}
+
+  /* ---------- host cards & endpoint ---------- */
+  .hosts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+  @media(max-width:720px){.hosts{grid-template-columns:1fr}}
+  .host{background:var(--pearl);border-radius:16px;padding:18px 20px}
+  .host .hl{font-size:13px;color:var(--sub)}
+  .host .hv{font-family:var(--mono);font-size:15px;font-weight:600;margin-top:6px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+  .host .hv:hover{color:var(--accent)}
+  .host .hv svg{width:14px;height:14px;color:var(--muted)}
+  .host.prod .hl::before{content:"● ";color:var(--ok)}
+  .host.test .hl::before{content:"● ";color:#f6a821}
+
+  .endpoint{display:flex;align-items:center;gap:12px;margin-top:22px;background:var(--pearl);border-radius:14px;padding:12px 16px;flex-wrap:wrap}
+  .method{font-family:var(--mono);font-size:12.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:8px;padding:4px 11px;letter-spacing:.03em}
+  .ep-url{font-family:var(--mono);font-size:14px;cursor:pointer;word-break:break-all}
+  .ep-url:hover{color:var(--accent)}
+  .ep-copy{margin-left:auto;font-size:12px;color:var(--sub);border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:5px 13px;transition:.15s}
+  .ep-copy:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* ---------- notes ---------- */
+  .note{margin-top:18px;background:var(--pearl);border-radius:14px;padding:15px 18px;font-size:14px;color:var(--sub);line-height:1.68}
+  .note b{color:var(--ink);font-weight:600}
+  .note ul{margin:8px 0 10px 18px}
+  .note li{margin-top:7px;line-height:1.7}
+  .note.warn{background:var(--warn-bg);color:var(--warn-ink)}
+  .note.warn b{color:var(--warn-ink)}
+  .note.warn .ic{background:#f6ecd2}
+
+  /* ---------- params (Stripe style) ---------- */
+  .params{margin-top:20px;border-top:1px solid var(--hair)}
+  .param{padding:16px 2px;border-bottom:1px solid var(--hair-soft)}
+  .p-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .p-name{font-family:var(--mono);font-size:14px;font-weight:650;cursor:default;border-radius:5px;padding:0 4px;margin-left:-4px;transition:background .15s,color .15s}
+  .p-name:hover{background:var(--pearl);color:var(--accent)}
+  .p-type{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .p-desc{font-size:14px;color:var(--sub);margin-top:6px;line-height:1.65}
+
+  /* nested params: pill toggle */
+  details.children{margin-top:12px}
+  details.children>summary{list-style:none;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border:1px solid var(--hair);border-radius:999px;cursor:pointer;user-select:none;font-size:12.5px;color:var(--sub);background:var(--card);transition:color .15s,border-color .15s;width:fit-content}
+  details.children>summary::-webkit-details-marker{display:none}
+  details.children>summary:hover{color:var(--accent);border-color:var(--accent)}
+  details.children>summary .pm{font-family:var(--mono);font-size:14px;line-height:1;color:inherit}
+  details.children>summary .pm::before{content:"+"}
+  details.children[open]>summary .pm::before{content:"−"}
+  details.children[open]>summary .wc,details.children:not([open])>summary .wo{display:none}
+  .children-body{margin-top:10px;padding:2px 16px 6px;border:1px solid var(--hair-soft);border-radius:12px;background:var(--card);animation:childIn .35s var(--ease)}
+  @keyframes childIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .children-body .param{padding:13px 0}
+  .children-body .param:last-child{border-bottom:0}
+
+  /* enum fold */
+  details.efold{margin-top:10px}
+  details.efold>summary{list-style:none;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border:1px solid var(--hair);border-radius:999px;cursor:pointer;user-select:none;font-size:12.5px;color:var(--sub);background:var(--card);transition:color .15s,border-color .15s;width:fit-content}
+  details.efold>summary::-webkit-details-marker{display:none}
+  details.efold>summary:hover{color:var(--accent);border-color:var(--accent)}
+  details.efold>summary .pm{font-family:var(--mono);font-size:14px;line-height:1;color:inherit}
+  details.efold>summary .pm::before{content:"+"}
+  details.efold[open]>summary .pm::before{content:"−"}
+  details.efold[open]>summary .wc,details.efold:not([open])>summary .wo{display:none}
+  details.efold .enum{margin-top:10px;animation:childIn .35s var(--ease)}
+
+  /* enum table: chip left, description right */
+  .enum{margin-top:6px}
+  .enum .er{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start;padding:9px 2px;border-bottom:1px solid var(--hair-soft)}
+  .enum .er:last-child{border-bottom:0}
+  .enum .ek{justify-self:start;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink);background:var(--pearl);border-radius:6px;padding:2px 9px;margin-top:1px}
+  .enum .ev{font-size:13px;color:var(--sub);line-height:1.6}
+  .enum .ev b{color:var(--ink);font-weight:600}
+  @media(max-width:640px){.enum .er{grid-template-columns:1fr;gap:4px}}
+
+  /* steps */
+  ol.steps{margin:16px 0 0 0;padding:0;list-style:none;counter-reset:sg}
+  ol.steps li{position:relative;padding:0 0 14px 40px;counter-increment:sg;font-size:14.5px;color:var(--sub);line-height:1.65}
+  ol.steps li::before{content:counter(sg);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--pearl);color:var(--ink);font-weight:600;font-size:13px;display:grid;place-items:center}
+  ol.steps li b{color:var(--ink)}
+  ol.steps .mono{font-size:13px;background:var(--pearl);border-radius:5px;padding:0 6px}
+
+  /* ---------- duo: text left / example right (sticky) ---------- */
+  .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:4px}
+  .duo-l{min-width:0}
+  .duo-r{min-width:0;position:sticky;top:88px}
+  .duo-r .code{margin-top:20px}
+  .duo-r .code pre{max-height:calc(100vh - 210px)}
+  .duo-r .snips{max-height:calc(100vh - 210px);overflow:auto}
+  @media(max-width:1080px){.duo{display:block}.duo-r{position:static}.duo-r .code pre{max-height:460px}}
+
+  /* ---------- code blocks (light) ---------- */
+  .code{margin-top:20px;background:var(--pearl);border-radius:16px;overflow:hidden}
+  .code-head{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--hair)}
+  .code-title{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-right:auto}
+  .code-wrap{font-size:11.5px;color:var(--sub);border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:4px 12px;transition:.15s}
+  .code-wrap:hover{color:var(--accent);border-color:var(--accent)}
+  .code-wrap.on{color:#fff;background:var(--accent);border-color:var(--accent)}
+  .code-copy{font-size:11.5px;color:var(--sub);border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:4px 12px;transition:.15s}
+  .code-copy:hover{color:var(--accent);border-color:var(--accent)}
+  .code pre{margin:0;padding:16px 18px;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--code-ink);max-height:460px}
+  .code pre.wrap{white-space:pre-wrap;word-break:break-all}
+  .code pre .cm,.snip pre .cm{color:var(--sx-cm)}
+  .code pre .k,.snip pre .k{color:var(--sx-k)}
+  .code pre .s,.snip pre .s{color:var(--sx-s)}
+  .code pre .n,.snip pre .n{color:var(--sx-n)}
+  .code pre span.n.hl{background:var(--hl-bg);color:var(--hl-ink);border-radius:4px;box-shadow:0 0 0 2px var(--hl-bg)}
+
+  /* ---------- snippet panels: per-item copy ---------- */
+  .snips{margin-top:20px;background:var(--pearl);border-radius:16px;overflow:hidden}
+  .snips-head{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--hair);position:sticky;top:0;background:var(--pearl);z-index:2}
+  .snips-title{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .sgroup{padding:12px 16px 14px;border-bottom:1px solid var(--hair)}
+  .sgroup:last-of-type{border-bottom:0}
+  .sg-title{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .sg-title .sg-sub{font-weight:400;color:var(--muted);margin-left:8px;font-size:12px}
+  .snip{margin-top:10px}
+  .snip .lb{font-size:12px;color:var(--sub);margin-bottom:5px}
+  .snip pre{position:relative;margin:0;background:var(--card);border-radius:10px;padding:9px 34px 9px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--code-ink);cursor:pointer;overflow:auto;transition:box-shadow .15s}
+  .snip pre:hover{box-shadow:0 0 0 2px var(--ring)}
+  .snip pre::after{content:"";position:absolute;right:10px;top:9px;width:14px;height:14px;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15V5a2 2 0 0 1 2-2h10'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15V5a2 2 0 0 1 2-2h10'/%3E%3C/svg%3E") center/contain no-repeat;opacity:0;transition:opacity .15s}
+  .snip pre.one::after{top:50%;transform:translateY(-50%)}
+  .snip pre:hover::after{opacity:1;background:var(--accent)}
+  .snips-foot{padding:11px 16px;font-size:12px;color:var(--muted);line-height:1.6}
+
+  /* ---------- toast ---------- */
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(12px);opacity:0;background:rgba(29,29,31,.92);backdrop-filter:blur(10px);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:11px 20px;font-size:13.5px;transition:.25s;pointer-events:none;z-index:200}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- motion ---------- */
+  .ap{opacity:0;transform:translateY(20px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+  .ap.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ap{opacity:1!important;transform:none!important;transition:none!important}}
+
+  /* ---------- 大字版（约 +30%，含标题） ---------- */
+  body.gw-large h1{font-size:clamp(42px,5.4vw,56px)}
+  body.gw-large h2{font-size:clamp(32px,3.8vw,42px)}
+  body.gw-large h3{font-size:26px}
+  body.gw-large .kick{font-size:17px}
+  body.gw-large .lede{font-size:22px}
+  body.gw-large .sec-sub{font-size:19px}
+  body.gw-large .fact{font-size:15px}
+  body.gw-large .p-name{font-size:18px}
+  body.gw-large .p-type{font-size:15px}
+  body.gw-large .p-desc{font-size:18px}
+  body.gw-large .enum .ek{font-size:15px}
+  body.gw-large .enum .ev{font-size:17px}
+  body.gw-large .enum .er{grid-template-columns:190px minmax(0,1fr)}
+  body.gw-large ol.steps li{font-size:18px;padding-left:46px}
+  body.gw-large ol.steps li::before{width:30px;height:30px;font-size:15px}
+  body.gw-large .note{font-size:18px}
+  body.gw-large .code pre{font-size:15.5px;line-height:1.75}
+  body.gw-large .code-title{font-size:13.5px}
+  body.gw-large .code-copy,body.gw-large .code-wrap,body.gw-large .opt{font-size:14px}
+  body.gw-large details.children>summary,body.gw-large details.efold>summary{font-size:15px;padding:8px 16px}
+  body.gw-large .toc a{font-size:16px;padding:8px 0 8px 14px}
+  body.gw-large .toc .toc-label{font-size:14px}
+  body.gw-large .host .hl{font-size:15px}
+  body.gw-large .host .hv{font-size:18px}
+  body.gw-large .method{font-size:14px}
+  body.gw-large .ep-url{font-size:17px}
+  body.gw-large .ep-copy{font-size:14px}
+  body.gw-large .snip pre{font-size:15px}
+  body.gw-large .snip .lb{font-size:14.5px}
+  body.gw-large .sg-title{font-size:15px}
+  body.gw-large .snips-foot{font-size:14px}
+
+  /* ---------- 全宽版 ---------- */
+  body.gw-wide .layout{max-width:none;padding-left:36px;padding-right:36px}
+  @media(max-width:900px){body.gw-wide .layout{padding-left:24px;padding-right:24px}}
+</style>
+</head>
+<body>
+
+<!-- 顶栏占位：接入方全局顶栏的预留高度 -->
+<div class="topnav-space" aria-hidden="true"></div>
+
+<div class="layout">
+
+  <nav class="toc" aria-label="目录">
+    <div class="toc-label">本页目录</div>
+    <a href="#overview" data-toc="overview">概览</a>
+    <a href="#quickstart" data-toc="quickstart">快速开始</a>
+    <a href="#api" data-toc="api">接口</a>
+    <a href="#req" data-toc="req" class="lv2">请求参数</a>
+    <a href="#resp" data-toc="resp" class="lv2">响应参数</a>
+    <a href="#config" data-toc="config">配置片段</a>
+  </nav>
+
+  <main class="content">
+    <div class="view-opts">
+      <button class="opt" id="optTheme" aria-label="切换外观">外观：自动</button>
+      <button class="opt" id="optLarge" aria-pressed="false">大字版</button>
+      <button class="opt" id="optWide" aria-pressed="false">全宽版</button>
+    </div>
+    <div class="kick">FieldLink 模板示例</div>
+    <h1>Messages API 参考</h1>
+    <p class="lede">以 Claude 的 <b>Messages API</b> 为示例内容，完整演示本模板的组件与交互：粘性目录、双栏吸附、参数联动高亮、按条复制的配置片段、折行开关与外观切换。将内容替换为你自己的接口即可使用；组件规格见仓库 <span class="ic">references/</span> 目录。</p>
+
+    <!-- ===== 概览 ===== -->
+    <section id="overview">
+      <h2 class="ap">概览</h2>
+      <p class="sec-sub ap">Messages API 是与 Claude 对话的核心接口：发送一段由 <span class="ic">user</span> 与 <span class="ic">assistant</span> 轮次构成的消息列表，返回模型生成的下一条回复，支持流式与非流式两种方式。</p>
+      <p class="sec-sub ap">所有请求需携带以下请求头：</p>
+      <div class="enum ap">
+        <div class="er"><span class="ek">x-api-key</span><span class="ev">API 密钥，在 Console 中创建。<b>只在服务端使用，不要暴露到客户端。</b></span></div>
+        <div class="er"><span class="ek">anthropic-version</span><span class="ev">API 版本号，如 <b>2023-06-01</b>。</span></div>
+        <div class="er"><span class="ek">content-type</span><span class="ev">固定为 <b>application/json</b>。</span></div>
+      </div>
+      <div class="note warn ap"><b>说明</b>　本页是开源模板的演示文档，非官方文档。字段以演示为目的做了精简；权威、完整的参考请以 <a class="lk" href="https://docs.claude.com/en/api/overview" rel="noopener">官方文档</a> 为准。</div>
+    </section>
+
+    <!-- ===== 快速开始 ===== -->
+    <section id="quickstart">
+      <h2 class="ap">快速开始</h2>
+      <ol class="steps ap">
+        <li>在 Console 创建 <b>API Key</b>，通过环境变量注入服务端，避免硬编码；</li>
+        <li>按上文设置三个请求头（<span class="mono">x-api-key</span> / <span class="mono">anthropic-version</span> / <span class="mono">content-type</span>）；</li>
+        <li>向 <span class="mono">POST /v1/messages</span> 发送首个请求——最小请求体只需 <span class="mono">model</span>、<span class="mono">max_tokens</span> 与 <span class="mono">messages</span> 三个字段。</li>
+      </ol>
+      <div class="note ap"><b>使用 SDK</b>　生产环境建议使用官方 SDK（Python / TypeScript 等）代替手写 HTTP：自动处理重试、超时与流式解析。</div>
+    </section>
+
+    <!-- ===== 接口 ===== -->
+    <section id="api">
+      <h2 class="ap">接口</h2>
+      <p class="sec-sub ap">创建一条消息。绿点为生产环境 Host，黄点为测试环境 Host（点击可复制）。Anthropic 无公开独立沙箱，测试地址为模板示意。</p>
+      <div class="hosts">
+        <div class="host prod ap"><div class="hl">生产环境</div><span class="hv" data-copy="api.anthropic.com">api.anthropic.com <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span></div>
+        <div class="host test ap"><div class="hl">测试环境</div><span class="hv" data-copy="api-test.example.com">api-test.example.com <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span></div>
+      </div>
+      <div class="endpoint ap">
+        <span class="method">POST</span>
+        <span class="ep-url" data-copy="https://api.anthropic.com/v1/messages">https://api.anthropic.com/v1/messages</span>
+        <button class="ep-copy" data-copy="https://api.anthropic.com/v1/messages">复制</button>
+      </div>
+
+      <!-- ---- 请求参数 ---- -->
+      <h3 id="req" class="ap">请求参数</h3>
+      <div class="duo">
+      <div class="duo-l">
+        <div class="params ap">
+          <div class="param">
+            <div class="p-head"><span class="p-name">model</span><span class="p-type">string · 必填</span></div>
+            <div class="p-desc">模型标识，如 <span class="ic">claude-sonnet-4-6</span>。悬停左侧任一参数名，右侧示例中的同名字段会同步高亮。</div>
+          </div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">max_tokens</span><span class="p-type">integer · 必填</span></div>
+            <div class="p-desc">本次回复可生成的最大 token 数，达到上限时停止（<span class="ic">stop_reason</span> 为 <span class="ic">max_tokens</span>）。</div>
+          </div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">messages</span><span class="p-type">array · 必填</span></div>
+            <div class="p-desc">对话消息列表，<span class="ic">user</span> 与 <span class="ic">assistant</span> 轮次交替，最后一条通常为 <span class="ic">user</span>。</div>
+            <details class="children">
+              <summary><span class="pm"></span><span class="wc">展开 messages 元素的 2 个字段</span><span class="wo">收起字段</span></summary>
+              <div class="children-body">
+                <div class="param">
+                  <div class="p-head"><span class="p-name">role</span><span class="p-type">string</span></div>
+                  <div class="p-desc">消息角色。</div>
+                  <details class="efold">
+                    <summary><span class="pm"></span><span class="wc">查看 2 个枚举值</span><span class="wo">收起枚举值</span></summary>
+                    <div class="enum">
+                      <div class="er"><span class="ek">user</span><span class="ev">用户消息。</span></div>
+                      <div class="er"><span class="ek">assistant</span><span class="ev">模型消息；也可用于预填回复开头。</span></div>
+                    </div>
+                  </details>
+                </div>
+                <div class="param">
+                  <div class="p-head"><span class="p-name">content</span><span class="p-type">string | array</span></div>
+                  <div class="p-desc">消息内容。纯文本可直接传字符串；多模态或工具结果传内容块数组。</div>
+                </div>
+              </div>
+            </details>
+          </div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">system</span><span class="p-type">string · 可选</span></div>
+            <div class="p-desc">系统提示词，用于设定角色、目标与边界。</div>
+          </div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">temperature</span><span class="p-type">number · 可选</span></div>
+            <div class="p-desc">采样随机性，范围 0 – 1，默认 1。分类、抽取类任务可适当调低。</div>
+          </div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">stream</span><span class="p-type">boolean · 可选</span></div>
+            <div class="p-desc">是否以 SSE 流式返回，默认 <span class="ic">false</span>。流式事件见 <a class="lk" href="#resp">响应参数</a> 一节。</div>
+          </div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">stop_sequences</span><span class="p-type">array · 可选</span></div>
+            <div class="p-desc">自定义停止序列；命中时停止生成，<span class="ic">stop_reason</span> 为 <span class="ic">stop_sequence</span>。</div>
+          </div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">thinking</span><span class="p-type">object · 可选</span></div>
+            <div class="p-desc">扩展思考配置，默认关闭。填写方式见 <a class="lk" href="#config">配置片段</a>。</div>
+          </div>
+        </div>
+      </div>
+      <div class="duo-r">
+        <div class="code ap">
+          <div class="code-head"><span class="code-title">请求示例</span><button class="code-wrap" aria-pressed="false">折行</button><button class="code-copy">复制</button></div>
+<pre>{
+  <span class="n">"model"</span>: <span class="s">"claude-sonnet-4-6"</span>,
+  <span class="n">"max_tokens"</span>: <span class="k">1024</span>,
+  <span class="n">"system"</span>: <span class="s">"你是一名严谨的技术文档助手。"</span>,
+  <span class="n">"temperature"</span>: <span class="k">0.7</span>,
+  <span class="n">"stream"</span>: <span class="k">false</span>,
+  <span class="n">"messages"</span>: [
+    {
+      <span class="n">"role"</span>: <span class="s">"user"</span>,
+      <span class="n">"content"</span>: <span class="s">"用一句话介绍 Messages API。"</span>
+    }
+  ]
+}</pre>
+        </div>
+      </div>
+      </div>
+
+      <!-- ---- 响应参数 ---- -->
+      <h3 id="resp" class="ap">响应参数</h3>
+      <div class="duo">
+      <div class="duo-l">
+        <div class="params ap">
+          <div class="param"><div class="p-head"><span class="p-name">id</span><span class="p-type">string</span></div><div class="p-desc">消息唯一标识。</div></div>
+          <div class="param"><div class="p-head"><span class="p-name">type</span><span class="p-type">string</span></div><div class="p-desc">对象类型，恒为 <span class="ic">message</span>。</div></div>
+          <div class="param"><div class="p-head"><span class="p-name">role</span><span class="p-type">string</span></div><div class="p-desc">恒为 <span class="ic">assistant</span>。</div></div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">content</span><span class="p-type">array</span></div>
+            <div class="p-desc">内容块数组；文本回复为 <span class="ic">type: "text"</span> 块。</div>
+          </div>
+          <div class="param"><div class="p-head"><span class="p-name">model</span><span class="p-type">string</span></div><div class="p-desc">实际处理请求的模型。</div></div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">stop_reason</span><span class="p-type">string</span></div>
+            <div class="p-desc">停止原因。</div>
+            <details class="efold">
+              <summary><span class="pm"></span><span class="wc">查看 4 个枚举值</span><span class="wo">收起枚举值</span></summary>
+              <div class="enum">
+                <div class="er"><span class="ek">end_turn</span><span class="ev">模型自然结束本轮回复。</span></div>
+                <div class="er"><span class="ek">max_tokens</span><span class="ev">达到 <b>max_tokens</b> 上限被截断。</span></div>
+                <div class="er"><span class="ek">stop_sequence</span><span class="ev">命中自定义停止序列。</span></div>
+                <div class="er"><span class="ek">tool_use</span><span class="ev">模型请求调用工具，等待工具结果。</span></div>
+              </div>
+            </details>
+          </div>
+          <div class="param">
+            <div class="p-head"><span class="p-name">usage</span><span class="p-type">object</span></div>
+            <div class="p-desc">用量统计。</div>
+            <details class="children">
+              <summary><span class="pm"></span><span class="wc">展开 usage 的 2 个子字段</span><span class="wo">收起子字段</span></summary>
+              <div class="children-body">
+                <div class="param"><div class="p-head"><span class="p-name">input_tokens</span><span class="p-type">integer</span></div><div class="p-desc">输入消耗的 token 数。</div></div>
+                <div class="param"><div class="p-head"><span class="p-name">output_tokens</span><span class="p-type">integer</span></div><div class="p-desc">输出消耗的 token 数。</div></div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+      <div class="duo-r">
+        <div class="code ap">
+          <div class="code-head"><span class="code-title">响应示例</span><button class="code-wrap" aria-pressed="false">折行</button><button class="code-copy">复制</button></div>
+<pre>{
+  <span class="n">"id"</span>: <span class="s">"msg_01XFDUDYJgAACzvnptvVoYEL"</span>,
+  <span class="n">"type"</span>: <span class="s">"message"</span>,
+  <span class="n">"role"</span>: <span class="s">"assistant"</span>,
+  <span class="n">"model"</span>: <span class="s">"claude-sonnet-4-6"</span>,
+  <span class="n">"content"</span>: [
+    {
+      <span class="n">"type"</span>: <span class="s">"text"</span>,
+      <span class="n">"text"</span>: <span class="s">"Messages API 用于与 Claude 进行多轮对话。"</span>
+    }
+  ],
+  <span class="n">"stop_reason"</span>: <span class="s">"end_turn"</span>,
+  <span class="n">"stop_sequence"</span>: <span class="k">null</span>,
+  <span class="n">"usage"</span>: {
+    <span class="n">"input_tokens"</span>: <span class="k">36</span>,
+    <span class="n">"output_tokens"</span>: <span class="k">21</span>
+  }
+}</pre>
+        </div>
+      </div>
+      </div>
+
+      <h3 class="ap">流式事件</h3>
+      <p class="sec-sub ap">当 <span class="ic">stream</span> 为 <span class="ic">true</span> 时，响应以 SSE 事件流返回：<span class="ic">message_start</span> → 若干 <span class="ic">content_block_delta</span> → <span class="ic">message_delta</span> → <span class="ic">message_stop</span>。下方示例包含长行，用于演示「折行」按钮只在内容实际溢出时出现。</p>
+      <div class="code ap">
+        <div class="code-head"><span class="code-title">流式事件示例</span><button class="code-wrap" aria-pressed="false">折行</button><button class="code-copy">复制</button></div>
+<pre><span class="cm">event: message_start</span>
+data: {<span class="n">"type"</span>:<span class="s">"message_start"</span>,<span class="n">"message"</span>:{<span class="n">"id"</span>:<span class="s">"msg_01XFDUDYJgAACzvnptvVoYEL"</span>,<span class="n">"type"</span>:<span class="s">"message"</span>,<span class="n">"role"</span>:<span class="s">"assistant"</span>,<span class="n">"model"</span>:<span class="s">"claude-sonnet-4-6"</span>,<span class="n">"content"</span>:[],<span class="n">"usage"</span>:{<span class="n">"input_tokens"</span>:<span class="k">36</span>}}}
+
+<span class="cm">event: content_block_start</span>
+data: {<span class="n">"type"</span>:<span class="s">"content_block_start"</span>,<span class="n">"index"</span>:<span class="k">0</span>,<span class="n">"content_block"</span>:{<span class="n">"type"</span>:<span class="s">"text"</span>,<span class="n">"text"</span>:<span class="s">""</span>}}
+
+<span class="cm">event: content_block_delta</span>
+data: {<span class="n">"type"</span>:<span class="s">"content_block_delta"</span>,<span class="n">"index"</span>:<span class="k">0</span>,<span class="n">"delta"</span>:{<span class="n">"type"</span>:<span class="s">"text_delta"</span>,<span class="n">"text"</span>:<span class="s">"Messages API 用于"</span>}}
+
+<span class="cm">event: content_block_stop</span>
+data: {<span class="n">"type"</span>:<span class="s">"content_block_stop"</span>,<span class="n">"index"</span>:<span class="k">0</span>}
+
+<span class="cm">event: message_delta</span>
+data: {<span class="n">"type"</span>:<span class="s">"message_delta"</span>,<span class="n">"delta"</span>:{<span class="n">"stop_reason"</span>:<span class="s">"end_turn"</span>,<span class="n">"stop_sequence"</span>:<span class="k">null</span>},<span class="n">"usage"</span>:{<span class="n">"output_tokens"</span>:<span class="k">21</span>}}
+
+<span class="cm">event: message_stop</span>
+data: {<span class="n">"type"</span>:<span class="s">"message_stop"</span>}</pre>
+      </div>
+    </section>
+
+    <!-- ===== 配置片段 ===== -->
+    <section id="config">
+      <h2 class="ap">配置片段 <span class="pname">snips</span></h2>
+      <div class="duo">
+      <div class="duo-l">
+        <p class="sec-sub ap">以下对象值可直接粘贴进请求体的对应字段。组标题说明默认行为，片段标签说明这条做什么，点击任一片段复制。</p>
+        <div class="note ap"><b>使用建议</b>
+          <ul>
+            <li>片段是<b>可直接粘贴的最小单元</b>——字段的对象值，不含外层键名；</li>
+            <li>启用扩展思考会占用输出预算：<span class="ic">budget_tokens</span> 必须小于 <span class="ic">max_tokens</span>，同时相应调大 <span class="ic">max_tokens</span>；</li>
+            <li>约束类信息统一放在面板底部注脚。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="duo-r">
+        <div class="snips ap">
+          <div class="snips-head"><span class="snips-title">请求体配置示例 · 点击任一片段复制</span></div>
+          <div class="sgroup">
+            <div class="sg-title">thinking<span class="sg-sub">扩展思考 · 默认关闭</span></div>
+            <div class="snip"><div class="lb">开启扩展思考（必须同时传入思考预算）</div><pre>{ <span class="n">"type"</span>: <span class="s">"enabled"</span>, <span class="n">"budget_tokens"</span>: <span class="k">10000</span> }</pre></div>
+            <div class="snip"><div class="lb">关闭扩展思考（与默认等价）</div><pre>{ <span class="n">"type"</span>: <span class="s">"disabled"</span> }</pre></div>
+          </div>
+          <div class="sgroup">
+            <div class="sg-title">tool_choice<span class="sg-sub">工具选择 · 默认 auto</span></div>
+            <div class="snip"><div class="lb">由模型自行决定是否调用工具</div><pre>{ <span class="n">"type"</span>: <span class="s">"auto"</span> }</pre></div>
+            <div class="snip"><div class="lb">强制调用任一工具</div><pre>{ <span class="n">"type"</span>: <span class="s">"any"</span> }</pre></div>
+            <div class="snip"><div class="lb">强制调用指定工具</div><pre>{ <span class="n">"type"</span>: <span class="s">"tool"</span>, <span class="n">"name"</span>: <span class="s">"get_weather"</span> }</pre></div>
+          </div>
+          <div class="snips-foot">budget_tokens 最小 1024，且必须小于 max_tokens；tool_choice 需与 tools 参数配合使用。</div>
+        </div>
+      </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+
+<script>
+(function(){
+  "use strict";
+  var REDUCE=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function showToast(t){
+    var el=document.getElementById("toast");
+    el.textContent=t; el.classList.add("show");
+    clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2000);
+  }
+  function copyText(text){
+    if(navigator.clipboard && window.isSecureContext){ return navigator.clipboard.writeText(text); }
+    var input=document.createElement("textarea");
+    input.value=text; input.setAttribute("readonly","");
+    input.style.position="fixed"; input.style.opacity="0";
+    document.body.appendChild(input); input.select();
+    document.execCommand("copy"); input.remove();
+    return Promise.resolve();
+  }
+  /* data-copy elements */
+  document.querySelectorAll("[data-copy]").forEach(function(el){
+    el.addEventListener("click",function(){
+      copyText(el.getAttribute("data-copy")).then(function(){ showToast("已复制："+el.getAttribute("data-copy")); });
+    });
+  });
+  /* code block copy */
+  document.querySelectorAll(".code").forEach(function(block){
+    var btn=block.querySelector(".code-copy"), pre=block.querySelector("pre");
+    if(btn&&pre) btn.addEventListener("click",function(){
+      copyText(pre.textContent).then(function(){ showToast("已复制代码"); });
+    });
+  });
+  /* snippet copy (per-item) */
+  document.querySelectorAll(".snip pre").forEach(function(pre){
+    pre.title="点击复制";
+    if(pre.textContent.trim().indexOf("\n")===-1) pre.classList.add("one");
+    pre.addEventListener("click",function(){
+      var t=pre.textContent.trim();
+      copyText(t).then(function(){ showToast("已复制："+t.split("\n")[0].slice(0,40)+(t.indexOf("\n")>-1?" …":"")); });
+    });
+  });
+  /* wrap toggle: only shown when content overflows */
+  document.querySelectorAll(".code").forEach(function(block){
+    var wbtn=block.querySelector(".code-wrap"), pre=block.querySelector("pre");
+    if(wbtn&&pre) wbtn.addEventListener("click",function(){
+      var on=pre.classList.toggle("wrap");
+      wbtn.classList.toggle("on",on);
+      wbtn.setAttribute("aria-pressed",on?"true":"false");
+    });
+  });
+  function updateWrapButtons(){
+    document.querySelectorAll(".code").forEach(function(block){
+      var wbtn=block.querySelector(".code-wrap"), pre=block.querySelector("pre");
+      if(!wbtn||!pre) return;
+      if(pre.classList.contains("wrap")){ wbtn.style.display=""; return; }
+      wbtn.style.display = (pre.scrollWidth > pre.clientWidth + 1) ? "" : "none";
+    });
+  }
+  var wrapTick=false;
+  window.addEventListener("resize",function(){
+    if(wrapTick)return; wrapTick=true;
+    requestAnimationFrame(function(){ updateWrapButtons(); wrapTick=false; });
+  },{passive:true});
+  window.addEventListener("load",updateWrapButtons);
+  updateWrapButtons();
+  /* reveal on scroll */
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+  },{threshold:.12,rootMargin:"0px 0px -6% 0px"});
+  document.querySelectorAll(".ap").forEach(function(el){ io.observe(el); });
+  var vh=window.innerHeight||document.documentElement.clientHeight;
+  document.querySelectorAll(".ap").forEach(function(el){
+    var r=el.getBoundingClientRect();
+    if(r.top<vh*0.92&&r.bottom>0){ el.classList.add("in"); io.unobserve(el); }
+  });
+  /* TOC scrollspy: 35% viewport reference line + bottom fallback */
+  var ids=["overview","quickstart","api","req","resp","config"];
+  var links={};
+  ids.forEach(function(id){ links[id]=document.querySelector('[data-toc="'+id+'"]'); });
+  function spy(){
+    var refY=(window.innerHeight||document.documentElement.clientHeight)*0.35;
+    var cur=ids[0];
+    ids.forEach(function(id){
+      var el=document.getElementById(id);
+      if(el && el.getBoundingClientRect().top<=refY) cur=id;
+    });
+    var doc=document.documentElement;
+    if(window.innerHeight+window.scrollY>=doc.scrollHeight-4) cur=ids[ids.length-1];
+    ids.forEach(function(id){ if(links[id]) links[id].classList.toggle("on", id===cur); });
+  }
+  var tick=false;
+  window.addEventListener("scroll",function(){
+    if(tick)return; tick=true;
+    requestAnimationFrame(function(){ spy(); tick=false; });
+  },{passive:true});
+  spy();
+  /* hover a param name -> highlight matching fields in the example (scoped per duo) */
+  document.querySelectorAll(".duo").forEach(function(duo){
+    var pres=duo.querySelectorAll(".duo-r pre");
+    if(!pres.length) return;
+    duo.querySelectorAll(".duo-l .p-name").forEach(function(nm){
+      var key='"'+nm.textContent.trim()+'"';
+      nm.addEventListener("mouseenter",function(){
+        var first=null,firstPre=null;
+        pres.forEach(function(pre){
+          pre.querySelectorAll("span.n").forEach(function(sp){
+            if(sp.textContent===key){ sp.classList.add("hl"); if(!first){first=sp;firstPre=pre;} }
+          });
+        });
+        if(first&&firstPre){
+          var pr=firstPre.getBoundingClientRect(), sr=first.getBoundingClientRect();
+          var top=firstPre.scrollTop, left=firstPre.scrollLeft, go=false;
+          if(sr.top<pr.top+8||sr.bottom>pr.bottom-8){ top+=(sr.top-pr.top)-pr.height/2+sr.height; go=true; }
+          if(sr.left<pr.left+8||sr.right>pr.right-8){ left+=(sr.left-pr.left)-60; go=true; }
+          if(go) firstPre.scrollTo({top:Math.max(0,top),left:Math.max(0,left),behavior:REDUCE?"auto":"smooth"});
+        }
+      });
+      nm.addEventListener("mouseleave",function(){
+        pres.forEach(function(pre){
+          pre.querySelectorAll("span.n.hl").forEach(function(sp){ sp.classList.remove("hl"); });
+        });
+      });
+    });
+  });
+  /* view options: large text / full width (persisted locally) */
+  var PREF_KEY="fieldlinkView";
+  function loadPrefs(){ try{ return JSON.parse(localStorage.getItem(PREF_KEY)||"{}"); }catch(e){ return {}; } }
+  function savePrefs(p){ try{ localStorage.setItem(PREF_KEY,JSON.stringify(p)); }catch(e){} }
+  var prefs=loadPrefs();
+  /* theme: auto(跟随系统) -> light -> dark */
+  var themeBtn=document.getElementById("optTheme");
+  var THEME_LABEL={auto:"外观：自动",light:"外观：浅色",dark:"外观：深色"};
+  function applyTheme(v){
+    if(v==="light"||v==="dark"){ document.documentElement.setAttribute("data-theme",v); }
+    else{ v="auto"; document.documentElement.removeAttribute("data-theme"); }
+    if(themeBtn){ themeBtn.textContent=THEME_LABEL[v]; themeBtn.classList.toggle("on",v!=="auto"); }
+    return v;
+  }
+  var theme=applyTheme(prefs.theme||"auto");
+  if(themeBtn) themeBtn.addEventListener("click",function(){
+    theme = theme==="auto" ? "light" : (theme==="light" ? "dark" : "auto");
+    applyTheme(theme);
+    prefs.theme=theme; savePrefs(prefs);
+  });
+
+  var OPTS=[{id:"optLarge",cls:"gw-large",key:"large"},{id:"optWide",cls:"gw-wide",key:"wide"}];
+  OPTS.forEach(function(o){
+    var btn=document.getElementById(o.id); if(!btn) return;
+    function apply(on){
+      document.body.classList.toggle(o.cls,on);
+      btn.classList.toggle("on",on);
+      btn.setAttribute("aria-pressed",on?"true":"false");
+    }
+    apply(!!prefs[o.key]);
+    btn.addEventListener("click",function(){
+      var on=!document.body.classList.contains(o.cls);
+      apply(on); prefs[o.key]=on; savePrefs(prefs);
+      updateWrapButtons(); spy();
+    });
+  });
+})();
+</script>
+</body>
+</html>
